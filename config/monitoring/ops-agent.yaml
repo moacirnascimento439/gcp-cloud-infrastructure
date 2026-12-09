@@ -1,0 +1,18 @@
+logging:
+  receivers:
+    nginx_access:
+      type: nginx_access
+      include_paths:
+        - /var/log/nginx/cloudops-access.log
+
+    nginx_error:
+      type: nginx_error
+      include_paths:
+        - /var/log/nginx/cloudops-error.log
+
+  service:
+    pipelines:
+      nginx_logs:
+        receivers:
+          - nginx_access
+          - nginx_error
