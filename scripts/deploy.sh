@@ -12,14 +12,21 @@ SSH_ARGS=(
     --tunnel-through-iap
 )
 
-echo "===== APPLICATION DEPLOYMENT ====="
+echo "===== CLOUDOPS DEPLOYMENT ====="
+
+test -s "$ROOT/app/index.html"
+test -s "$ROOT/config/nginx/cloudops.conf"
+
+echo "[INFO] Preparing remote environment"
 
 gcloud compute ssh "$VM_NAME" "${SSH_ARGS[@]}" \
-    --command="mkdir -p ~/cloudops-deploy"
+    --command='mkdir -p ~/cloudops-deploy'
 
-gcloud compute scp --recurse \
-    "$ROOT/app" \
-    "$VM_NAME:~/cloudops-deploy/" \
+echo "[INFO] Transferring application"
+
+gcloud compute scp \
+    "$ROOT/app/index.html" \
+    "$VM_NAME:~/cloudops-deploy/index.html" \
     "${SSH_ARGS[@]}"
 
 gcloud compute scp \
@@ -27,18 +34,30 @@ gcloud compute scp \
     "$VM_NAME:~/cloudops-deploy/cloudops.conf" \
     "${SSH_ARGS[@]}"
 
+echo "[INFO] Publishing application"
+
 gcloud compute ssh "$VM_NAME" "${SSH_ARGS[@]}" \
     --command='
         set -eu
 
-        sudo apt-get update
-        sudo apt-get install -y nginx curl
+        if ! command -v nginx >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y nginx curl
+        fi
 
-        sudo mkdir -p /var/www/cloudops
+        sudo install -d -m 755 /var/www/cloudops
 
-        sudo cp -r ~/cloudops-deploy/app/. /var/www/cloudops/
+        sudo install -o root -g root -m 644 \
+            ~/cloudops-deploy/index.html \
+            /var/www/cloudops/index.html
 
-        sudo cp ~/cloudops-deploy/cloudops.conf \
+        if [ -f /etc/nginx/sites-available/cloudops ]; then
+            sudo cp /etc/nginx/sites-available/cloudops \
+                /etc/nginx/sites-available/cloudops.bak
+        fi
+
+        sudo install -m 644 \
+            ~/cloudops-deploy/cloudops.conf \
             /etc/nginx/sites-available/cloudops
 
         sudo ln -sfn \
@@ -48,11 +67,21 @@ gcloud compute ssh "$VM_NAME" "${SSH_ARGS[@]}" \
         sudo rm -f /etc/nginx/sites-enabled/default
 
         sudo nginx -t
+
         sudo systemctl enable --now nginx
         sudo systemctl reload nginx
 
-        curl -fsS http://localhost/health
+        echo "[TEST] Application file"
+        sudo test -s /var/www/cloudops/index.html
+
+        echo "[TEST] HTTP root endpoint"
+        curl -fsS --max-time 10 http://localhost/ >/dev/null
+
+        echo "[TEST] Health endpoint"
+        curl -fsS --max-time 10 http://localhost/health
+
         echo
+        echo "[SUCCESS] Remote deployment validated"
     '
 
-echo "[SUCCESS] Deployment completed."
+echo "[SUCCESS] Deployment completed"
