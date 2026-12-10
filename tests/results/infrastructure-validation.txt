@@ -1,0 +1,19 @@
+===== INFRASTRUCTURE VALIDATION =====
+[PASS] VPC
+[PASS] Web Subnet
+[PASS] Private Subnet
+[PASS] HTTP Firewall
+[PASS] IAP Firewall
+[PASS] Service Account
+[PASS] Virtual Machine
+[PASS] SSH
+[PASS] Nginx
+[PASS] HTTP
+[PASS] Health Check
+[PASS] Ops Agent
+[PASS] Logging Agent
+[PASS] Metrics Agent
+================================
+Passed: 14
+Failed: 0
+================================

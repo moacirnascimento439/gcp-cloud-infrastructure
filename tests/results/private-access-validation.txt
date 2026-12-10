@@ -1,0 +1,3 @@
+ipCidrRange: 10.10.2.0/24
+name: cloudops-subnet-private
+privateIpGoogleAccess: true
